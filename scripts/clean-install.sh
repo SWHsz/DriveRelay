@@ -2,14 +2,14 @@
 set -eu
 here="$PWD"
 tmp="$(mktemp -d)"
-python3 -m zipfile -e "$here/dist/DriveRelay-1.0.0.zip" "$tmp"
+python3 -m zipfile -e "$here/dist/r02-rc3/DriveRelay-1.0.1rc3.zip" "$tmp"
 cd "$tmp/DriveRelay"
-sha256sum -c dist/SHA256SUMS >/dev/null
+sha256sum -c dist/r02-rc3/SHA256SUMS >/dev/null
 python3 -m venv "$tmp/test"
 export PATH="$tmp/test/bin:$PATH"
 export DRIVERELAY_HOME="$tmp/state"
 install_wheel() {
-  python -m pip install --disable-pip-version-check --no-index --find-links=dist/offline dist/driverelay-1.0.0-py3-none-any.whl
+  python -m pip install --disable-pip-version-check --no-index --find-links=dist/r02-rc3/offline dist/r02-rc3/driverelay-1.0.1rc3-py3-none-any.whl
 }
 install_wheel
 cd "$tmp"

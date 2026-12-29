@@ -18,6 +18,8 @@ def worker_prompt(cfg, s, body, checkpoint):
                     steering=s["steering"],
                     checkpoint=checkpoint,
                     allow=cfg["policy"]["allow"],
+                    expected_units=cfg["policy"].get("expected_units", []),
+                    assertions=cfg["policy"].get("assertions", "none"),
                     output="relay-" + s["batch_id"],
                 )
             ).decode(),
@@ -64,6 +66,19 @@ def render(r, kind):
     from .notify import SupervisorTriggerSetup
 
     channel = r.p["notify"]
+    if r.cfg["probe"]:
+        from .attempts import summary
+
+        return "\n".join(
+            [
+                pack(summary(r)).decode(),
+                template("handshake"),
+                SupervisorTriggerSetup.instructions(
+                    channel if channel and kind == channel["channel"] else None,
+                    r.cfg["alias"],
+                ),
+            ]
+        )
     if kind == "pair":
         return pairing(r)
     if kind == "worker":
@@ -78,6 +93,7 @@ def render(r, kind):
     )
     return "\n".join(
         [pairing(r), trigger]
+        + ([template("blind")] if r.cfg.get("blind") else [])
         + [
             template(k)
             for k in dict.fromkeys(

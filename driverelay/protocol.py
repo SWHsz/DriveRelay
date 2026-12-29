@@ -178,7 +178,8 @@ def parse(raw):
         m["epoch"] == (0 if m["action"] == "IDLE" else m["previous_epoch"] + 1), "EPOCH"
     )
     check(
-        ("challenge" in m) == (m["action"] == "PROBE_ACK")
+        ("challenge" in m) == ("attempt_id" in m) == (m["action"] == "PROBE_ACK")
+        and ("event_id" not in m or m["action"] == "PROBE_ACK")
         and ("resume_token" in m) == (m["action"] == "RESUME"),
         "ACTION_FIELDS",
     )
@@ -217,7 +218,18 @@ def docs_text(doc):
             chunks.append(e["textRun"]["content"])
     text = "".join(chunks)
     check(text.endswith("\n"), "DOC_NEWLINE")
-    return text[:-1].encode(), doc["revisionId"], tab["tabId"]
+    # Current Docs responses nest the immutable ID under tabProperties.
+    # Keep compatibility with the older direct field but never guess an ID.
+    props = tab.get("tabProperties", {})
+    check(isinstance(props, dict), "DOC_TAB_ID")
+    tab_id = props.get("tabId", tab.get("tabId"))
+    check(
+        isinstance(tab_id, str)
+        and bool(tab_id.strip())
+        and tab.get("tabId", tab_id) == tab_id,
+        "DOC_TAB_ID",
+    )
+    return text[:-1].encode(), doc["revisionId"], tab_id
 
 
 def update(old, revision, tab, data):

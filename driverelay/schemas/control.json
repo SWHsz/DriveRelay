@@ -162,7 +162,9 @@
           "const": 1
         },
         "max_gpu": {
-          "const": 0
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
         }
       },
       "required": [
@@ -298,6 +300,64 @@
     "challenge": {
       "type": "string",
       "pattern": "^[a-zA-Z0-9_-]{1,200}$"
+    },
+    "attempt_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,200}$"
+    },
+    "event_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,200}$"
+    },
+    "evaluation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "complete",
+        "counterexamples"
+      ],
+      "properties": {
+        "complete": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "counterexamples": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "uniqueItems": true
+        },
+        "repair_unit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "positive": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "negative": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "sum_delta": {
+          "type": "integer"
+        },
+        "mean": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "all_improved": {
+          "type": "boolean"
+        }
+      }
     },
     "summary": {
       "type": "string",
@@ -771,7 +831,8 @@
         }
       },
       "required": [
-        "challenge"
+        "challenge",
+        "attempt_id"
       ]
     }
   ]

@@ -76,13 +76,64 @@ class LocalDrive:
 SCOPE = "https://www.googleapis.com/auth/drive.file"
 
 
-def oauth(client, token, scope=SCOPE):
+def oauth(client, token, scope=SCOPE, *, headless=False, port=0):
+    import sys
+
     from google_auth_oauthlib.flow import InstalledAppFlow
 
-    flow = InstalledAppFlow.from_client_secrets_file(str(client), [scope])
-    creds = flow.run_local_server(port=0, access_type="offline", prompt="consent")
+    from .protocol import loads
+
+    check(
+        client.is_file()
+        and not client.is_symlink()
+        and not client.stat().st_mode & 0o077,
+        "CLIENT_PRIVATE_0600",
+    )
+    check("installed" in loads(client.read_bytes()), "DESKTOP_CLIENT_REQUIRED")
+    check((port == 0 and not headless) or 1024 <= port <= 65535, "CALLBACK_PORT")
+    check(not headless or sys.stdout.isatty(), "PRIVATE_TERMINAL_REQUIRED")
+    flow = InstalledAppFlow.from_client_secrets_file(
+        str(client), [scope], autogenerate_code_verifier=True
+    )
+    creds = flow.run_local_server(
+        host="127.0.0.1",
+        bind_addr="127.0.0.1",
+        port=port,
+        open_browser=not headless,
+        authorization_prompt_message="{url}" if headless else None,
+        success_message="Browser callback received. Return to the terminal and wait for DriveRelay to confirm the result.",
+        timeout_seconds=300,
+        access_type="offline",
+        prompt="consent",
+    )
+    check(creds.refresh_token, "NO_REFRESH_TOKEN")
     check(set(creds.granted_scopes or creds.scopes) == {scope}, "SCOPE")
     atomic(token, creds.to_json().encode())
+
+
+def reusable_grant(client, token):
+    """Only resume a local, private, same-app grant from an unfinished probe."""
+    import os
+
+    from .protocol import loads
+
+    check(not token.is_symlink() and not client.is_symlink(), "CREDENTIAL_LINK")
+    for path in (token, client):
+        check(
+            path.is_file()
+            and path.stat().st_uid == os.getuid()
+            and not path.stat().st_mode & 0o077,
+            "CREDENTIAL_PRIVATE",
+        )
+    client_id = loads(client.read_bytes()).get("installed", {}).get("client_id")
+    saved = loads(token.read_bytes())
+    check(client_id and client_id == saved.get("client_id"), "CLIENT_CHANGED")
+    check(
+        saved.get("token_uri") == "https://oauth2.googleapis.com/token"
+        and saved.get("refresh_token"),
+        "GRANT_INVALID",
+    )
+    check(set(saved.get("scopes", [])) == {SCOPE}, "SCOPE")
 
 
 def api(token, scope, name, version):
@@ -104,15 +155,38 @@ def api(token, scope, name, version):
 class GoogleDrive:
     def __init__(self, token, root="root"):
         self.drive = api(token, SCOPE, "drive", "v3")
-        self.docs = api(token, SCOPE, "docs", "v1")
+        self.docs = api(token, SCOPE, "docs", "v1").documents()
         self.files = self.drive.files()
         self.owner = (
             self.drive.about()
             .get(fields="user(permissionId)")
             .execute()["user"]["permissionId"]
         )
-        self.root = self.files.get(fileId=root, fields="id").execute()["id"]
-        if root != "root":
+        self.my_drive = root == "root"
+        try:
+            self.root = self.files.get(fileId=root, fields="id").execute()["id"]
+        except Exception as error:
+            if not self.my_drive or getattr(error, "status_code", None) != 404:
+                raise
+            # drive.file can make the root folder itself invisible. The account
+            # resource supplies its ID without listing files or widening scope.
+            about = (
+                api(token, SCOPE, "drive", "v2")
+                .about()
+                .get(fields="rootFolderId,user(permissionId)")
+                .execute()
+            )
+            check(
+                about.get("user", {}).get("permissionId") == self.owner
+                and bool(self.owner),
+                "ROOT_OWNER",
+            )
+            self.root = about.get("rootFolderId")
+            check(
+                isinstance(self.root, str) and self.root and self.root != "root",
+                "ROOT_UNBOUND",
+            )
+        if not self.my_drive:
             self.meta(self.root, None, None, DIR)
 
     def meta(self, id, parent, name, mime):
@@ -163,6 +237,10 @@ class GoogleDrive:
         body = dict(
             name=name, mimeType=mime, parents=[parent], appProperties=dict(op=key)
         )
+        if self.my_drive and parent == self.root:
+            # A create without parents goes to My Drive. Read-back still pins its real parent.
+            check(mime == DIR and name.startswith("DR-"), "PROJECT_ROOT_ONLY")
+            del body["parents"]
         kw = {} if mime in (DIR, DOC) else dict(media_body=self.media(data, mime))
         return self.files.create(body=body, fields="id", **kw).execute()["id"]
 

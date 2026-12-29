@@ -148,7 +148,9 @@
           "const": 1
         },
         "max_gpu": {
-          "const": 0
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
         }
       },
       "required": [

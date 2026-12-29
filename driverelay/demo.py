@@ -49,6 +49,14 @@ def propose(
         )
         r.update(extra.pop("metrics", {}))
         m["review"] = r
+    if action == "PROBE_ACK":
+        m.update(
+            {
+                k: s["attempt"][k]
+                for k in ("attempt_id", "event_id")
+                if k in s["attempt"]
+            }
+        )
     m.update(extra)
     return parse(Envelope(m, body.encode()).bytes())
 

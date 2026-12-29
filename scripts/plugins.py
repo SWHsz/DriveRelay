@@ -9,8 +9,10 @@ from pathlib import Path
 import jsonschema
 
 root = Path(__file__).resolve().parents[1]
-dist = root / "dist"
-version = tomllib.loads((root / "pyproject.toml").read_text())["project"]["version"]
+dist = root / "dist" / "r02-rc3"
+version = tomllib.loads((root / "pyproject.toml").read_text())["project"][
+    "version"
+].replace("rc", "-rc.")
 schema = json.loads((root / "scripts/plugin.schema.json").read_bytes())
 
 
@@ -44,6 +46,8 @@ def generate(role, legacy=False):
     parts = (
         [
             "pair",
+            "handshake",
+            "blind",
             "setup",
             "review",
             "protocol",

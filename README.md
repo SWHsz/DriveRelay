@@ -1,12 +1,24 @@
-# DriveRelay 1.0.0
+# DriveRelay
 
-独立的单机接收器。ChatGPT 负责审查与决策，Relay 校验、限额、持久化、轮询和回传，Codex 在绑定的 Git 仓库中执行。默认手动模式。离线演练只在临时目录运行，无需账号。当前交付通过本地验收，跨端无人值守尚未验证，详见 [验收记录](reports/acceptance.md)。
+让 ChatGPT 在云端审查结果，让 Codex 在你的 Linux 工作机上执行任务。两端通过私有 Google Drive 交接，工作机主动轮询，无需开放公网入站端口。
 
-## 从 GitHub 安装
+**当前源码为 1.0.1rc3（R02 候选版）。** 一次限时 P0 联机验收已完成。云端定时唤醒 3 次，工作机执行 2 次，自动完成首轮、定点修复和终审归档。启动后无人传话。默认安装使用手动模式，定时任务和常驻服务需单独配置。
 
-[下载完整发行包](https://github.com/SWHsz/DriveRelay/raw/refs/heads/main/releases/DriveRelay-1.0.0.zip) · [校验文件](https://github.com/SWHsz/DriveRelay/blob/main/releases/SHA256SUMS) · [MIT + NO CLAUDE 许可](LICENSE)
+[离线试跑](#离线试跑) · [真实握手](#真实握手) · [运行一个项目](#运行一个项目) · [P0 验收与复现](docs/p0.md) · [安全边界](docs/security.md) · [MIT + NO CLAUDE](LICENSE)
 
-使用 Git 克隆后，可以直接运行源码版。完整发行包还包含两个插件、wheel 和离线依赖。
+## 一轮任务怎样完成
+
+| 角色 | 负责的工作 | 可核对的记录 |
+| --- | --- | --- |
+| ChatGPT Supervisor | 读取原件，独立复算，决定派工、修复、暂停或结束 | 带原始修订号的 `CONTROL` 条件写入 |
+| DriveRelay | 核对项目、代次、预算和来源，冻结任务，回传证据 | `INDEX.md`、`CURRENT.md`、回执和清单 |
+| Codex Worker | 在绑定的 Git 工作目录内执行，按白名单交付 | 计划、报告、数据表或测试结果 |
+
+例如，一张表里有一项缺失，报告却声称所有单元都改善。Supervisor 可以按原表定位缺失项，只派一次补采。Relay 核对旧值、合并增量，再由 Supervisor 终审。即使实验假设被否定，结果仍可正常归档。
+
+## 离线试跑
+
+准备 Linux、Python 3.11+、Git 和可用的 `venv`。首次安装需要下载依赖。安装后的两个示例都使用临时目录、模拟 Worker 和脚本审查，无需登录 Google 或 Codex。
 
 ```bash
 git clone https://github.com/SWHsz/DriveRelay.git
@@ -14,95 +26,81 @@ cd DriveRelay
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install .
-driverelay demo --profile research --offline
-```
-
-## 五分钟离线验收
-
-解压整包后进入 DriveRelay 目录。当前附带的离线依赖适合 Linux x86-64、CPython 3.14。软件样例还需 Git。
-
-```bash
-sha256sum -c dist/SHA256SUMS
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install --no-index --find-links=dist/offline dist/driverelay-1.0.0-py3-none-any.whl
 driverelay doctor --offline
 driverelay demo --profile research --offline
 driverelay demo --profile software --offline
 ```
 
-其他 Python 3.11+ 环境可联网安装同一个 wheel，去掉 --no-index 和 --find-links 参数。两个 demo 均明确使用合成 Worker 和脚本审查。期望研究轨迹 PARTIAL → 只补 B3 → 均值 +1 pp，正向 3/4 → 暂停、恢复、450 秒验证 → STOPPED。软件样例先出现空列表除零，只改文档仍失败，第二版独立断言 5/5，无第三轮。每次随机 ID 和摘要会不同。
+两个示例最后都应显示 **`"gate": "STOPPED"` 和 `"phase": "REVIEWED"`**。
 
-## 安装双端
+- `research` 演示缺失值补采、暂停、恢复和限额验证。最终 4 个配对中 3 个改善，平均差为 +1 个百分点。
+- `software` 演示均值函数的空列表错误。只改文档无法通过验证，修复实现后 5 项断言全部通过。
 
-- 本机只需 wheel 即可运行。Codex 中可另装技能。使用本地目录，不向公共仓库发布。将下列路径换成解压后的绝对路径，或直接在此目录运行。
-- ChatGPT 若显示个人插件导入入口，选择 dist/driverelay-supervisor.zip。旧清单宿主可试同名 -compat.zip，勿同时安装两种格式。没有入口时在可信会话粘贴 render setup 和 render manual 的完整输出，可独立工作。导入并不会创建 Work 任务。
-- 若使用内置于桌面端的 Codex，设置 DRIVERELAY_CODEX 指向受信任的绝对可执行文件。不要指向工作仓库里的脚本。
+`doctor --offline` 显示 `cloud: untested` 属于预期结果。它只检查当前安装。
 
-```bash
-codex plugin marketplace add "$PWD/dist/marketplace"
-codex plugin add driverelay-worker@driverelay-local
-codex plugin list
-```
+## 真实握手
 
-## 第一次真实联机
-
-先读 [首次对话](docs/first-chat.md) 和 [安全边界](docs/security.md)。以下步骤会访问外部服务，使用前要确认目标和额度。准备专用 Linux CPU 环境、Codex 现有 ChatGPT 登录、Google Cloud 桌面 OAuth 客户端配置，在自己的 Cloud 项目启用 Drive 和 Docs API。把下载的客户端 JSON 放在仓库与工作目录之外。测试账号如受应用测试名单约束，先由管理员加入。两端使用同一私有 Drive 所有者账号，分别授权。本机只申请 drive.file，无需 OpenAI API key。
+先准备一个私有 Google Drive 账号。Google Cloud 项目需启用 Drive API 和 Docs API，并创建桌面应用 OAuth 客户端。应用处于测试状态时，把登录账号加入测试用户。将客户端 JSON 保存到工作仓库以外的 `~/.config/driverelay/drive-client.json`。ChatGPT 端需另行连接同一所有者的 Google Drive，并能按原修订号写入 Google Docs。
 
 ```bash
-python -m pip install 'dist/driverelay-1.0.0-py3-none-any.whl[drive]'
-driverelay probe codex
-mkdir -p fixture-repo
-git init -q fixture-repo
-driverelay init --project handshake --workspace ./fixture-repo --profile research --probe --client "$HOME/drive-client.json"
-driverelay doctor --project handshake
+python -m pip install '.[drive]'
+chmod 700 "$HOME/.config/driverelay"
+chmod 600 "$HOME/.config/driverelay/drive-client.json"
+driverelay probe setup --project handshake --dry-run
+driverelay probe setup --project handshake
 driverelay render setup --project handshake
-driverelay probe drive --project handshake
 ```
 
-向导核对工作根、上传白名单、预算和私有父目录。root 表示在自己的云端硬盘根目录下创建全新私有子目录。指定其他 ID 必须能被该 OAuth 应用读取。probe 模式只准挑战应答。将 setup 输出交给 ChatGPT，等它从 INDEX 读取挑战并有条件写回 PROBE_ACK，再运行一次 probe drive，最后请 ChatGPT 回读 INDEX 的握手状态。未能实测时保持 manual。probe codex 会消耗当前 Codex 套餐额度，在新建临时仓库修改均值函数并复查严格语法树和五项断言。仅用于合成小测。
+1. 预演应显示 `client_present: true` 和 `write: false`。正式 setup 请求 `drive.file`，经确认后创建私有握手目录。使用 SSH 时按 [回环端口转发说明](docs/r02.md#真实握手) 替换正式 setup 命令。浏览器显示完成后，等工作机终端返回配对信息。
+2. 把配对信息和 `render setup` 输出交给可信的私有 ChatGPT 对话，按 [首次对话示例](docs/first-chat.md) 完成挑战应答。
+3. 云端确认写入后，在工作机运行 `driverelay probe drive --project handshake`。再让云端回读 `INDEX.md`，检查 `PROBE_ACK`、本次 `attempt_id`、`ack_epoch` 和非空的 `worker_ack`。
 
-通过后另建工作项目。请选**单独、已审核、可写的干净 Git 仓库**。--allow-dirty 明确同意保留并接续该专用仓库后续轮次的改动，不会清理工作树。未加时发现改动将交 BLOCKED。--isolated 代表操作者已在专用机器或虚拟机验证隔离后允许 serve，未加时仅用 once。禁止将共享开发机上的其他项目当作测试目录。
+握手项目永久禁止 `RUN`。握手通过只说明两端能够收发和确认，定时唤醒还要单独验收。
+
+## 运行一个项目
+
+真实执行需要已登录的 Codex CLI，会消耗登录账号的额度。若 `codex` 不在 PATH 内，把 `DRIVERELAY_CODEX` 设为可信可执行文件的绝对路径。先在专用的干净 Git 仓库上试用，检查 [示例策略](examples/policy.json) 和 [权限边界](docs/security.md)。
 
 ```bash
-driverelay init --project lab-demo --workspace ./fixture-repo --profile research --client "$HOME/drive-client.json" --policy examples/policy.json --allow-dirty
-driverelay pair --project lab-demo
+work="$(mktemp -d)"
+git init -q "$work"
+driverelay init --project lab-demo --profile research --workspace "$work" \
+  --client "$HOME/.config/driverelay/drive-client.json" --policy examples/policy.json
 driverelay render setup --project lab-demo
+```
+
+将输出交给指定的 Supervisor，同时写明数据来源、工作范围、成功标准和停止条件。云端确认已提交第一条 `RUN` 后，再执行以下命令。
+
+```bash
 driverelay plan --project lab-demo --dry-run
 driverelay worker once --project lab-demo
 driverelay status --project lab-demo --json
 driverelay verify --project lab-demo --sequence 1
-driverelay history --project lab-demo
-driverelay export --project lab-demo > private-record.json
-```
-
-export 含人工约束和决定，请留在本机私有目录。verify 会实读远端全部证据。plan、reconcile --dry-run 只检查绑定和当前代次，不启动进程。若宿主无法条件写，先通过 plan 记录当前本机 revision，在同一审查轮获取完整信封，检查后执行下方命令。不同用户的 revisionId 不通用。如原始状态变动，丢弃旧提案重新审查，严禁只替换修订号。
-
-```bash
-driverelay submit --project lab-demo --file proposal.txt --revision "$ORIGINAL_REVISION"
-driverelay reconcile --project lab-demo --dry-run
 driverelay render manual --project lab-demo
-driverelay render scheduled --project lab-demo
-driverelay render steer --project lab-demo
-driverelay render finish --project lab-demo
-driverelay render worker --project lab-demo
 ```
 
-worker 渲染需已有冻结任务。其正文可能含项目信息，限已授权本机使用。定时任务与事件各自独立配置，参见 [通知手册](docs/events.md)。故障、暂停、守护进程、迁移与卸载见 [操作手册](docs/operations.md)。
+`once` 处理当前决定后退出。首轮交付后，`verify` 从 Drive 读取并核对该批证据。把 `render manual` 的输出交给审查者，收到新决定后再运行一次 `worker once`。终审完成以工作机归档为准。遇到冲突先重新核对来源和修订号，切勿重发旧命令。
 
-## 开发与复验
+| 我想做什么 | 从哪里开始 |
+| --- | --- |
+| 测试从首次派工到自动结题的完整流程 | [P0 限时验收](docs/p0.md)，使用新建合成项目 |
+| 设置定时对账 | `driverelay render scheduled --project lab-demo` 生成说明，需在云端另行配置 |
+| 在隔离主机前台持续接收 | [操作与恢复](docs/operations.md)，初始化时须声明 `--isolated` |
+| 暂停或停止 | `driverelay pause --project lab-demo` 或 `driverelay stop --project lab-demo`，随后核对状态 |
+| 排查控制冲突、核对证据 | [通信协议](docs/protocol.md) · [R02 手册](docs/r02.md) |
+| 评估 GitHub 或 Gmail 提醒 | [事件配置](docs/events.md)，默认关闭，P0 未覆盖 |
+
+**隐私提示**　工作机状态默认保存在 `~/.local/state/driverelay/`。请将令牌、配对信息、原始验收记录和导出文件留在受保护的本机目录。运行前检查上传白名单，报告中的自由文本仍可能泄露敏感信息。当前设计面向单所有者、单机、单活跃发布者。
+
+## 开发和打包
 
 ```bash
-python -m pip install -r requirements.lock
-python -m pip install --no-deps --no-build-isolation -e .
-sh scripts/build.sh
-sh scripts/plugin-test.sh
+python -m pip install -e '.[test]'
+python -m pytest -q -rs
 ```
 
-锁文件对应实测 Linux CPython 3.14。构建脚本从单一模板源生成两个布局、校验 JSON Schema、运行 pytest、生成或核对合成样例、扫描并解包发行包、用干净虚拟环境装卸和重新接管。发行目录已带本平台 Python 离线依赖，若从纯源码重建需先运行 python -m pip download --only-binary=:all: -d dist/offline jsonschema==4.26.0。插件测试使用独立 CODEX_HOME。修改协议时更新 scripts/schema.py，生成的 JSON 位于 driverelay/schemas。开发树根目录的 schemas 与 templates 指向包内源目录，ZIP 中提供等价副本。示例保留原始合成回执和证据，按 ids.json 查找固定 ID。详见 [协议](docs/protocol.md) 和 [官方资料核对](docs/references.md)。
+[构建手册](docs/r02.md) 介绍锁定依赖、生成 wheel、安装可选插件、离线装卸和恢复验证。构建产物位于 `dist/r02-rc3/`。仓库中 [1.0.0 的校验文件](releases/SHA256SUMS) 和 [R01 验收记录](reports/acceptance.md) 仅供查阅历史版本。
 
 ## 许可
 
-Copyright © 2026 SWHsz。DriveRelay 采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)，标识为 `LicenseRef-MITNC-1.0`。使用、修改或再分发前请阅读第 2 节的排除条款。第三方依赖与外部 Schema 保留各自的许可。
-
-[许可证上游存档](https://github.com/the-shop/mitnc/blob/main/versions/MITNC-1.0/LICENSE)
+Copyright © 2026 SWHsz。采用 [MIT + NO CLAUDE License（MITNC-1.0）](LICENSE)，标识为 `LicenseRef-MITNC-1.0`。使用、修改或再分发前请阅读第 2 节的排除条款。第三方依赖与外部 Schema 保留各自的许可。

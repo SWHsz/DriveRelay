@@ -5,7 +5,7 @@ import re
 import zipfile
 from pathlib import Path
 
-dist = Path("dist")
+dist = Path("dist/r02-rc3")
 ignore = {"__pycache__", ".pytest_cache", ".ruff_cache"}
 
 
@@ -31,14 +31,21 @@ def inspect(name, data):
     ), name
 
 
-release = [dist / "driverelay-1.0.0-py3-none-any.whl"]
+release = [dist / "driverelay-1.0.1rc3-py3-none-any.whl"]
 for role in ("worker", "supervisor"):
     for suffix in ("", "-compat"):
         release.append(dist / f"driverelay-{role}{suffix}.zip")
 for d in ("marketplace", "compat", "offline"):
     release += files(dist / d)
 sources = [
-    Path(f) for f in ("LICENSE", "README.md", "pyproject.toml", "requirements.lock", ".gitignore")
+    Path(f)
+    for f in (
+        "LICENSE",
+        "README.md",
+        "pyproject.toml",
+        "requirements.lock",
+        ".gitignore",
+    )
 ]
 for d in (
     "driverelay",
@@ -50,7 +57,7 @@ for d in (
     "tests",
     "scripts",
 ):
-    sources += files(d)
+    sources += [file for file in files(d) if not file.name.startswith("r02-")]
 for path in sources + release:
     if path.suffix in (".whl", ".zip"):
         with zipfile.ZipFile(path) as z:
@@ -63,7 +70,7 @@ for path in sources + release:
         inspect(str(path), path.read_bytes())
 sums = dist / "SHA256SUMS"
 sums.write_text("".join(f"{checksum(p)}  {p}\n" for p in sorted(release)))
-archive = dist / "DriveRelay-1.0.0.zip"
+archive = dist / "DriveRelay-1.0.1rc3.zip"
 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
     for path in sources + release + [sums]:
         z.write(path, "DriveRelay/" + str(path))

@@ -69,6 +69,37 @@ def test_empty(r):
     )
 
 
+def test_manual_terminal_index_without_notifications(r):
+    assert not r.p["notify"]
+    status = submit(r)
+    view = block(r.o.read("INDEX.md"))
+    assert status["phase"] == view["phase"] == "PARTIAL"
+    assert view["source"] == status["source"] == r.verify(1)
+    assert view["notify_pending"] is status["notify_pending"] is False
+    assert view["notifications"] == []
+    assert not r.db.execute("select 1 from outbox").fetchone()
+
+
+def test_manual_terminal_index_lost_reply(r, monkeypatch):
+    def final_sync(file_id, data):
+        if file_id != r.o.id("INDEX.md"):
+            return False
+        view = block(data)
+        return view["phase"] == "PARTIAL" and view.get("notify_pending") is False
+
+    inject(monkeypatch, r.store, "put", final_sync)
+    with pytest.raises(Offline):
+        submit(r)
+    source = r.s["source"]
+    rr = restart(r)
+    rr.once()
+    view = block(rr.o.read("INDEX.md"))
+    assert view["notify_pending"] is False
+    assert view["source"] == source == rr.verify(1)
+    assert len(rr.worker.calls) == 1
+    assert not rr.db.execute("select 1 from outbox").fetchone()
+
+
 def test_duplicate_review(r):
     submit(r)
     first = r.s["source"]
@@ -498,6 +529,7 @@ def test_fake_cli(tmp_path, monkeypatch):
 
     if sys.platform != "linux":
         pytest.skip()
+    monkeypatch.setattr("driverelay.devices.isolate", lambda *_: (None, {"gpu_count":0,"boundary":"fixture"}))
     cli = tmp_path / "stub"
     cli.write_text("""#!/usr/bin/python3
 import sys,json,pathlib,os

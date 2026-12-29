@@ -37,6 +37,10 @@ DEFAULT = dict(
     retries=1,
     max_workers=1,
     max_gpu=0,
+    gpu_uuid="",
+    gpu_minor=None,
+    expected_units=[],
+    assertions="none",
     cpu=1,
     offline_seconds=60,
     max_age_seconds=86400,
@@ -51,7 +55,7 @@ TERMINAL = ("DONE", "PARTIAL", "BLOCKED")
 
 
 def budget(p):
-    return dict(wall_seconds=p["wall_seconds"], max_workers=1, max_gpu=0)
+    return dict(wall_seconds=p["wall_seconds"], max_workers=1, max_gpu=p["max_gpu"])
 
 
 def initial(cfg, now):
@@ -123,6 +127,9 @@ class Relay:
         create table if not exists intents(epoch primary key,raw,digest);
         create table if not exists publications(seq primary key,epoch unique,body,source unique);
         create table if not exists runs(batch primary key,seq unique,folder,state,receipt);
+        create table if not exists probe_history(id primary key,attempt);
+        create table if not exists work_runs(id primary key,record);
+        create table if not exists managed(project,seq,batch primary key,entries);
         create table if not exists artifacts(seq,name,meta,primary key(seq,name));
         create table if not exists decisions(epoch primary key,record);
         create table if not exists events(id integer primary key,utc,project,seq,batch,code);
@@ -169,6 +176,10 @@ class Relay:
             handshake="pending" if self.cfg["probe"] else "untested",
             latencies=[],
         )
+        if self.cfg["probe"]:
+            from .attempts import begin
+
+            begin(self, "manual", True)
         self.save("INITIALIZED")
         self.index()
         return self
@@ -197,6 +208,7 @@ class Relay:
 
     def status(self):
         s = self.s.copy()
+        s.pop("probe_secret", None)
         s["control_poll"] = (
             "daemon"
             if getattr(self.worker, "mode", "") == "serve"
@@ -255,12 +267,19 @@ class Relay:
         ):
             view.pop(k, None)
         if self.cfg["probe"] and self.s["handshake"] == "pending":
-            view["challenge"] = self.cfg["challenge"]
+            view["challenge"] = self.s["probe_secret"]
         if self.s.get("folder"):
             for name in ("ACK", "STATUS"):
                 row = self.o.row(self.s["folder"] + "/" + name + ".md")
                 if row and row[1]:
                     view[name.lower() + "_id"] = row[0]
+        if self.cfg.get("blind"):
+            view.pop("independent", None)
+            view.pop("blind_result", None)
+            view["plan"] = dict(
+                units=self.p["expected_units"],
+                rule="All IDs paired and B>A for every unit",
+            )
         view["current_id"] = self.o.id("commands/CURRENT.md")
         view["protocol"] = "driverelay/1"
         view["alias"] = self.cfg["alias"]
@@ -332,6 +351,7 @@ class Relay:
     def live(self):
         t = time.monotonic()
         raw, rev = self.o.control()
+        self.read_revision = sha(rev.encode())
         env = parse(raw)
         m = env.meta
         check(
@@ -389,12 +409,9 @@ class Relay:
         check(s["gate"] != "STOPPED" or a == "STOP", "STOP_LATCH")
         check(not self.cfg["probe"] or a in ("PROBE_ACK", "PAUSE", "STOP"), "TEST_ONLY")
         if a == "PROBE_ACK":
-            check(
-                self.cfg["probe"]
-                and m["challenge"] == self.cfg["challenge"]
-                and s["handshake"] == "pending",
-                "CHALLENGE",
-            )
+            from .attempts import validate_ack
+
+            validate_ack(self, m)
         delta = m["steering_revision"] - s["steering_revision"]
         check(
             (delta == 0 and m["steering"] == s["steering"])
@@ -408,6 +425,10 @@ class Relay:
         check(
             m["budget"]["wall_seconds"] <= s["budget"]["wall_seconds"],
             "BUDGET_EXPANSION",
+        )
+        check(
+            m["budget"]["max_gpu"] <= min(self.p["max_gpu"], s["budget"]["max_gpu"]),
+            "GPU_BUDGET",
         )
         if a in ("RUN", "RESUME"):
             check(self.timely(m["issued_at"]), "EXPIRED")
@@ -452,6 +473,10 @@ class Relay:
             check(delta > 0, "STEERING_REVISION")
         elif a not in ("PROBE_ACK", "PAUSE", "STOP"):
             raise Conflict("INVALID_ACTION")
+        if self.cfg.get("blind"):
+            from .blind import check_review
+
+            check_review(self, m)
         if m["decision"] == "FINISH":
             check(s["phase"] in TERMINAL and s["source"] == m["source"], "FINAL_SOURCE")
             self.verify(s["sequence"])
@@ -480,7 +505,9 @@ class Relay:
         if a == "STEER":
             s["gate"] = "PAUSED"
         if a == "PROBE_ACK":
-            s["handshake"] = "PROBE_ACK"
+            from .attempts import accept
+
+            accept(self, env)
         if m["decision"] == "FINISH":
             s["phase"] = "REVIEWED"
         if a in ("PAUSE", "STEER", "STOP"):
@@ -592,6 +619,8 @@ class Relay:
             "started",
             "progress",
             "checkpoint_files",
+            "independent",
+            "verified_bytes",
             "terminal_verified_at",
             "manifest_id",
             "heartbeat",
@@ -780,6 +809,10 @@ class Relay:
         if c["sequence"] > 1:
             check(self.verify(c["sequence"] - 1) == c["source"], "PREDECESSOR")
         if s["phase"] not in ("STARTING", "RUNNING"):
+            from .managed import known
+
+            self.worker.managed = known(self)
+            self.worker.requested_gpu = c["budget"]["max_gpu"]
             try:
                 self.worker.preflight()
             except Refused as err:
@@ -821,8 +854,13 @@ class Relay:
             s.pop("pid", None)
             s.update(phase="STARTING", started=self.now())
             self.save("SPAWN_INTENT")
+            prompt = worker_prompt(self.cfg, s, body, cp)
+            if self.cfg.get("blind"):
+                from .blind import instructions
+
+                prompt += instructions(self)
             result = self.worker.run(
-                worker_prompt(self.cfg, s, body, cp),
+                prompt,
                 self.output,
                 self.tick,
                 self.record,
@@ -838,6 +876,15 @@ class Relay:
                         safe_file(self.output, "checkpoint.json", 65536)
                     )
                     self.checkpoint()
+                    from .evidence import ALLOWED
+                    from .managed import remember
+
+                    partial = {
+                        n: (safe_file(self.output, n, self.p["bytes"]), {})
+                        for n in ALLOWED
+                        if (self.output / n).exists()
+                    }
+                    remember(self, partial)
                 except (ValueError, KeyError, OSError):
                     s.pop("checkpoint", None)
                     self.block("INTERRUPTED")
@@ -849,8 +896,35 @@ class Relay:
                 return
             return self.block(result)
         try:
-            self.verifier(self.output, result, self.p)
-        except (ValueError, OSError, KeyError, TypeError, IndexError):
+            import csv
+
+            from .evidence import independent
+            from .managed import remember
+
+            validate("worker", result)
+            if self.cfg.get("blind") and result["state"] != "BLOCKED":
+                from .blind import integrate
+
+                result = integrate(self, result)
+            files = self.verifier(self.output, result, self.p)
+            s["independent"] = (
+                independent(
+                    Path(self.cfg["workspace"]), files, self.p, self.cfg["profile"]
+                )
+                if result["state"] != "BLOCKED"
+                else {}
+            )
+            remember(self, files)
+            s["verified_bytes"] = {n: meta["sha256"] for n, (_, meta) in files.items()}
+        except (
+            ValueError,
+            OSError,
+            KeyError,
+            TypeError,
+            IndexError,
+            SyntaxError,
+            csv.Error,
+        ):
             return self.block("INVALID_EVIDENCE")
         s.update(
             receipt=result,
@@ -877,6 +951,7 @@ class Relay:
         )
         if not s.get("seal_time"):
             for name, (data, _) in evidence.items():
+                check(sha(data) == s["verified_bytes"][name], "POST_VERIFY_CHANGE")
                 atomic(cache / name, data)
             s["seal_time"] = self.now()
             s["frozen"] = {n: d["sha256"] for n, (_, d) in evidence.items()}
@@ -886,6 +961,8 @@ class Relay:
                 state=r["state"],
                 reason=r["reason"],
                 spent=s["used"],
+                independent={} if self.cfg.get("blind") else s.get("independent", {}),
+                max_gpu=s["current"]["budget"]["max_gpu"],
                 steering_revision=s["current"]["steering_revision"],
                 sha256=s["current"]["sha256"],
             )
@@ -1051,8 +1128,8 @@ class Relay:
                 )
             s["notify_pending"] = False
             self.save("OUTBOX_CHECKED")
-            if self.p["notify"]:
-                self.index()
+            # Manual supervisors also need to see that terminal verification ended.
+            self.index()
 
     def once(self):
         with lock(self.home / "receiver.lock"):
@@ -1076,7 +1153,12 @@ class Relay:
                     "STARTING",
                     "RUNNING",
                 ):
-                    with lock(self.home.parent / (self.p["resource"] + ".lock")):
+                    from .devices import lease
+
+                    with (
+                        lease(self.p, s["current"]["budget"]["max_gpu"]),
+                        lock(self.home.parent / (self.p["resource"] + ".lock")),
+                    ):
                         self.execute()
                 if s["phase"] == "VERIFYING":
                     self.seal()

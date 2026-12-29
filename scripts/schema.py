@@ -41,7 +41,11 @@ num = dict(type="integer", minimum=0, maximum=2147483647)
 pos = dict(num, minimum=1)
 task = string("^R[0-9]{3,8}$")
 profile = enum("research software")
-budget = obj(wall_seconds=pos, max_workers=dict(const=1), max_gpu=dict(const=0))
+budget = obj(
+    wall_seconds=pos,
+    max_workers=dict(const=1),
+    max_gpu=dict(type="integer", minimum=0, maximum=1),
+)
 source = obj(
     project_id=uid,
     sequence=pos,
@@ -100,6 +104,23 @@ control["properties"].update(
     review=review,
     resume_token=digest,
     challenge=key,
+    attempt_id=key,
+    event_id=key,
+    evaluation=dict(
+        type="object",
+        additionalProperties=False,
+        required=["complete", "counterexamples"],
+        properties=dict(
+            complete=num,
+            counterexamples=dict(type="array", items=pos, uniqueItems=True),
+            repair_unit=pos,
+            positive=num,
+            negative=num,
+            sum_delta=dict(type="integer"),
+            mean=text,
+            all_improved=boolean,
+        ),
+    ),
     summary=text,
     contract=text,
     supersedes=key,
@@ -129,7 +150,7 @@ for action, decs in dict(
         if action == "RESUME":
             required.append("resume_token")
         if action == "PROBE_ACK":
-            required.append("challenge")
+            required.extend(["challenge", "attempt_id"])
         if dec == "ESCALATE":
             required.append("review")
         branches.append(dict(properties=props, required=required))

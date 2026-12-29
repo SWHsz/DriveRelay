@@ -10,3 +10,10 @@ dist/
 *.log
 token*.json
 credentials*.json
+client_secret*.json
+drive-client*.json
+private-record.json
+p0-supervisor.txt
+p0.jsonl
+reports/r02-*.json
+reports/r02-*.md

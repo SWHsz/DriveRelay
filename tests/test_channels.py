@@ -14,7 +14,7 @@ from driverelay.prompts import render
 from driverelay.protocol import Refused
 from driverelay.store import GoogleDrive
 
-GH = dict(channel="github", repo="test/fixture", pr=7, actor=42)
+GH = dict(work_event=True, channel="github", repo="test/fixture", pr=7, actor=42)
 MAIL = dict(channel="gmail", sender="test@example.org", recipient="inbox@example.org")
 ALIAS = "p_0123456789"
 EVENT = "e_1234567890abcdef"
@@ -188,3 +188,39 @@ def test_legacy(tmp_path, monkeypatch, capsys):
     )
     main()
     assert "PARTIAL" in capsys.readouterr().out and f.read_bytes() == raw
+
+
+@pytest.mark.parametrize("base", [GH, MAIL])
+def test_probe_event_only(tmp_path, monkeypatch, base):
+    cfg = base | dict(event_only=True)
+    sender = WakeupSender(cfg, tmp_path)
+    with pytest.raises(Refused, match="NOTICE"):
+        sender.send(NOTICE)
+    if base == GH:
+        sender.github = Mock(
+            side_effect=[
+                dict(private=True, full_name=GH["repo"]),
+                dict(number=7, base={"repo": {"full_name": GH["repo"]}}, state="open"),
+                dict(id=42),
+                dict(id=11, body=EVENT, user={"id": 42}),
+            ]
+        )
+        assert sender.send(EVENT) == "11"
+        sender.github.assert_called_with(
+            "/repos/test/fixture/issues/7/comments", dict(body=EVENT)
+        )
+        meta = GH | dict(type="issue_comment.created_on_pr", comment=EVENT)
+    else:
+        api = Mock()
+        monkeypatch.setattr(notify, "api", api)
+        call = api.return_value.users.return_value.messages.return_value.send
+        call.return_value.execute.return_value = {"id": "message"}
+        assert sender.send(EVENT) == "message"
+        msg = email.message_from_bytes(
+            base64.urlsafe_b64decode(call.call_args.kwargs["body"]["raw"]),
+            policy=default,
+        )
+        assert msg["Subject"] == EVENT and not msg.get_content().strip()
+        meta = MAIL | dict(type="inbound", subject=msg["Subject"])
+    assert verify_trigger(cfg, ALIAS, meta) == EVENT
+    assert not verify_trigger(cfg, ALIAS, meta | dict(subject=NOTICE, comment=NOTICE))

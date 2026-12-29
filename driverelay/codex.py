@@ -161,27 +161,22 @@ class Codex:
         )
         self.capabilities = info(work)
         check(all(self.capabilities.values()), "CLI_UNAVAILABLE")
-        check(
-            not Path("/dev/nvidia0").exists()
-            and not Path("/dev/kfd").exists()
-            or self.cfg.get("synthetic_probe"),
-            "GPU_VISIBLE",
+        from .devices import isolate
+
+        self.profile, device = isolate(
+            self.cfg["policy"], getattr(self, "requested_gpu", 0), work
         )
+        self.capabilities["devices"] = device
         check(
             len(os.sched_getaffinity(0)) >= self.cfg["policy"]["cpu"]
             and shutil.disk_usage(work).free > 16 * 1024 * 1024,
             "RESOURCES",
         )
-        git = subprocess.run(
-            ["git", "-c", "core.fsmonitor=false", "status", "--porcelain"],
-            cwd=work,
-            env=environment(),
-            capture_output=True,
-            timeout=20,
+        from .managed import clean_tree
+
+        self.capabilities["dirty"] = clean_tree(
+            work, self.cfg, getattr(self, "managed", {}), environment()
         )
-        check(git.returncode == 0, "GIT_STATUS")
-        self.capabilities["dirty"] = bool(git.stdout)
-        check(not git.stdout or self.cfg.get("allow_dirty"), "DIRTY")
         if self.mode == "serve":
             check(self.cfg.get("isolated"), "UNATTENDED_DISABLED")
 
@@ -190,6 +185,11 @@ class Codex:
         run.mkdir(parents=True, exist_ok=True, mode=0o700)
         attempt = Path(tempfile.mkdtemp(dir=run))
         self.attempt = attempt
+        gpu = (
+            self.cfg["policy"]["gpu_uuid"] if getattr(self, "requested_gpu", 0) else ""
+        )
+        env = environment()
+        env["CUDA_VISIBLE_DEVICES"] = gpu
         cmd = [
             executable(),
             "exec",
@@ -210,20 +210,20 @@ class Codex:
             "skill_mcp_dependency_install",
         ):
             cmd += ["--disable", feature]
-        allow = '":minimal"="read",":workspace_roots"={ "."="write",".git"="read",".codex"="none",".agents"="none"}'
-        for binary in (
-            Path(executable()),
-            Path(executable()).with_name("codex-exec-server"),
-        ):
-            if binary.is_file():
-                allow += f',{json.dumps(str(binary))}="read"'
+        from .devices import isolate, options
+
+        profile, _ = isolate(
+            self.cfg["policy"], getattr(self, "requested_gpu", 0), self.work
+        )
+        check(not hasattr(self, "profile") or profile == self.profile, "DEVICE_CHANGED")
+        cmd += profile or options(cmd[0])
         for opt in (
             'approval_policy="never"',
             'default_permissions="relay"',
-            "permissions.relay.filesystem={" + allow + "}",
-            "permissions.relay.network.enabled=false",
             'shell_environment_policy.inherit="none"',
-            'shell_environment_policy.set={PATH="/usr/bin:/bin",CUDA_VISIBLE_DEVICES=""}',
+            'shell_environment_policy.set={PATH="/usr/bin:/bin",CUDA_VISIBLE_DEVICES="'
+            + gpu
+            + '"}',
         ):
             cmd += ["-c", opt]
         cmd += [
@@ -235,7 +235,12 @@ class Codex:
             "-",
         ]
         affinity = sorted(os.sched_getaffinity(0))[: self.cfg["policy"]["cpu"]]
-        cmd = ["/usr/bin/taskset", "-c", ",".join(map(str, affinity)), *cmd]
+        cmd = [
+            "/usr/bin/taskset",
+            "-c",
+            ",".join(map(str, affinity)),
+            *cmd,
+        ]
         with (
             (attempt / "events").open("wb") as out,
             (attempt / "stderr").open("wb") as err,
@@ -243,7 +248,7 @@ class Codex:
             proc = subprocess.Popen(
                 cmd,
                 cwd=self.work,
-                env=environment(),
+                env=env,
                 stdin=subprocess.PIPE,
                 stdout=out,
                 stderr=err,
@@ -337,7 +342,6 @@ def probe():
                 policy=dict(cpu=1),
                 trusted=True,
                 allow_dirty=True,
-                synthetic_probe=True,
             ),
         )
         worker.preflight()

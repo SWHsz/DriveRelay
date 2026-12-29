@@ -1,5 +1,7 @@
 # 唤醒配置
 
+> R02 请先看 [事件验收说明](r02.md)。GitHub 配置须验证 Work 事件并附 --work-event-confirmed，发送测试前须使用 probe new --trigger 创建本次独立挑战。
+
 默认不发消息。Work 事件只提示检查，不拥有执行权限。插件或命令不会自动创建 Work 任务。用户要先实际确认账号的可用事件和过滤条件，独立批准唯一目标。每个渠道单独使用一个全新 --probe 项目，以下命令假设名称为 handshake。
 
 ## GitHub 首选
@@ -10,7 +12,8 @@
 
 ```bash
 driverelay notify test --project handshake --channel github --dry-run
-driverelay notify configure --project handshake --channel github --repo "$REPO" --pr "$PR" --actor "$ACTOR_ID"
+driverelay notify configure --project handshake --channel github --repo "$REPO" --pr "$PR" --actor "$ACTOR_ID" --work-event-confirmed
+driverelay probe new --project handshake --trigger github
 driverelay render github --project handshake
 driverelay notify test --project handshake --channel github
 driverelay probe drive --project handshake
@@ -18,11 +21,12 @@ driverelay probe drive --project handshake
 
 ## Gmail 备选
 
-使用另一个新测试项目。接收侧 Work 选择新入站，限定账号、真实发件人和主题。发件方单独启用 Gmail API 和 gmail.send，客户端保存在工作根之外。只允许用户授权的自有邮箱。不要提供邮箱密码。自发自收、草稿、别名、归档或旧线程能否投递要实测。
+使用另一个新测试项目。接收侧 Work 选择新入站，限定账号、真实发件人和主题。隔离探针的主题或 PR 评论仅含本次 e_ 事件号，Gmail 正文留空。发件方单独启用 Gmail API 和 gmail.send，客户端保存在工作根之外。只允许用户授权的自有邮箱。不要提供邮箱密码。自发自收、草稿、别名、归档或旧线程能否投递要实测。
 
 ```bash
 driverelay notify test --project handshake --channel gmail --dry-run
 driverelay notify configure --project handshake --channel gmail --sender "$SENDER" --recipient "$RECIPIENT" --client "$HOME/mail-client.json"
+driverelay probe new --project handshake --trigger gmail
 driverelay render gmail --project handshake
 driverelay notify test --project handshake --channel gmail
 driverelay probe drive --project handshake
