@@ -1,0 +1,110 @@
+{
+  "type": "object",
+  "properties": {
+    "evidence_refs": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "recomputed": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "expected": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "actual": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "counterexample": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "retained": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "failure_layer": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "explanations": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "bet": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "mechanism_confidence": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "action_confidence": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "decision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "minimum_action": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "stop_condition": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "budget_left": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "source_key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "steering_revision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    }
+  },
+  "required": [
+    "evidence_refs",
+    "recomputed",
+    "expected",
+    "actual",
+    "counterexample",
+    "retained",
+    "failure_layer",
+    "explanations",
+    "bet",
+    "mechanism_confidence",
+    "action_confidence",
+    "decision",
+    "minimum_action",
+    "stop_condition",
+    "budget_left",
+    "source_key",
+    "steering_revision"
+  ],
+  "additionalProperties": false
+}

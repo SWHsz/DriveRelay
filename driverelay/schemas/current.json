@@ -1,0 +1,191 @@
+{
+  "type": "object",
+  "properties": {
+    "protocol": {
+      "const": "driverelay/1"
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$"
+    },
+    "epoch": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "action": {
+      "const": "RUN"
+    },
+    "task_id": {
+      "type": "string",
+      "pattern": "^R[0-9]{3,8}$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "batch_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,200}$"
+    },
+    "decision_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,200}$"
+    },
+    "source": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "project_id": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$"
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "task_id": {
+              "type": "string",
+              "pattern": "^R[0-9]{3,8}$"
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "batch_id": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,200}$"
+            },
+            "terminal_id": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,200}$"
+            },
+            "terminal_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "manifest_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "project_id",
+            "sequence",
+            "task_id",
+            "version",
+            "batch_id",
+            "terminal_id",
+            "terminal_sha256",
+            "manifest_sha256"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "policy_revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "steering_revision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "command_folder_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,200}$"
+    },
+    "payload_file_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,200}$"
+    },
+    "payload_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "payload_bytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "output_folder_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,200}$"
+    },
+    "effective_at": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "budget": {
+      "type": "object",
+      "properties": {
+        "wall_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "max_workers": {
+          "const": 1
+        },
+        "max_gpu": {
+          "const": 0
+        }
+      },
+      "required": [
+        "wall_seconds",
+        "max_workers",
+        "max_gpu"
+      ],
+      "additionalProperties": false
+    },
+    "poll_seconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    }
+  },
+  "required": [
+    "protocol",
+    "project_id",
+    "epoch",
+    "sequence",
+    "action",
+    "task_id",
+    "version",
+    "batch_id",
+    "decision_id",
+    "source",
+    "policy_revision",
+    "steering_revision",
+    "command_folder_id",
+    "payload_file_id",
+    "payload_name",
+    "payload_bytes",
+    "sha256",
+    "output_folder_id",
+    "effective_at",
+    "budget",
+    "poll_seconds"
+  ],
+  "additionalProperties": false
+}

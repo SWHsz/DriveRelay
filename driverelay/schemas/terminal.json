@@ -1,0 +1,126 @@
+{
+  "type": "object",
+  "properties": {
+    "project_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$"
+    },
+    "epoch": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "task_id": {
+      "type": "string",
+      "pattern": "^R[0-9]{3,8}$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "batch_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,200}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "host": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,200}$"
+    },
+    "utc": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "state": {
+      "enum": [
+        "DONE",
+        "PARTIAL",
+        "BLOCKED"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "manifest_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,200}$"
+    },
+    "manifest_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "attempts": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "needs": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "success": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "missing": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        }
+      },
+      "required": [
+        "total",
+        "success",
+        "failed",
+        "missing"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "project_id",
+    "epoch",
+    "sequence",
+    "task_id",
+    "version",
+    "batch_id",
+    "sha256",
+    "host",
+    "utc",
+    "state",
+    "reason",
+    "manifest_id",
+    "manifest_sha256",
+    "attempts",
+    "needs",
+    "counts"
+  ],
+  "additionalProperties": false
+}

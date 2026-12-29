@@ -1,0 +1,57 @@
+{
+  "mode": "offline scripted replay / synthetic worker",
+  "profile": "research",
+  "trace": [
+    {
+      "task": "R001",
+      "version": 1,
+      "terminal": "PARTIAL",
+      "source": "460134e9ba0b7a453650f3340347bd120bb5e8dcbcf81e810072f79db5260364",
+      "manifest": "b6218d27f3071f48db593fdbf3bc9ba244faf08e8d18333ce879e1c0bafc859a",
+      "actual": "仅 3/4 完整，报告全面改善不成立。只补 B3",
+      "decision": "REPAIR"
+    },
+    {
+      "task": "R001",
+      "version": 2,
+      "terminal": "DONE",
+      "source": "e99b719df8c417f7fb818794d1da220b37370b47d6c95e33ff2c0beb58271e57",
+      "manifest": "e7426dfd3df46d042f144e0ecccd4df5d30acefa5d32561e486f1d4dcdf4d359",
+      "actual": "[2, 1, -1, 2] pp, mean=+1 pp, positive=3/4；全改善被反驳，保留均值，不宣称显著",
+      "decision": "PIVOT"
+    },
+    {
+      "task": "R002",
+      "version": 1,
+      "terminal": "DONE",
+      "source": "0c2c841b1d742ed48725217ad7de1349cb00136b572ba159971695ed19914602",
+      "manifest": "f8a0cd289bdbca1457490ca78246d3ff0d1d0018e52d5b88ad6c45512770034a",
+      "actual": "73−74 = −1，排除减法错误，按预设停止",
+      "decision": "FINISH"
+    }
+  ],
+  "units": [
+    [
+      "A1",
+      "A2",
+      "A3",
+      "A4",
+      "B1",
+      "B2",
+      "B4"
+    ],
+    [
+      "B3"
+    ],
+    [
+      "validate"
+    ]
+  ],
+  "gate": "STOPPED",
+  "phase": "REVIEWED",
+  "budget": {
+    "max_gpu": 0,
+    "max_workers": 1,
+    "wall_seconds": 450
+  }
+}

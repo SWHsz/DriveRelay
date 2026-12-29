@@ -1,0 +1,1 @@
+安装 wheel 后用 driverelay doctor --offline 检查。只在用户授权的独立仓库初始化并核对配对。driverelay worker once --project NAME 执行一次，worker serve 由本机服务管理。status 和 history 查实测情况。中断先 reconcile --dry-run，核实检查点、子进程和人工约束。pause 立即关闸，resume 需要显式确认，stop 永久停止本周期。技能不会自动常驻。

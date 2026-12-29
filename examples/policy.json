@@ -1,0 +1,17 @@
+{
+  "allow": ["PLAN.md", "REPORT.md", "summary.csv", "tests.csv"],
+  "bytes": 131072,
+  "wall_seconds": 900,
+  "total_seconds": 1800,
+  "rounds": 3,
+  "retries": 1,
+  "max_workers": 1,
+  "max_gpu": 0,
+  "cpu": 1,
+  "resource": "cpu",
+  "offline_seconds": 60,
+  "poll_seconds": 25,
+  "idle_seconds": 60,
+  "heartbeat": 300,
+  "alert_seconds": 5400
+}

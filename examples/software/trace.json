@@ -1,0 +1,39 @@
+{
+  "mode": "offline scripted replay / synthetic worker",
+  "profile": "software",
+  "trace": [
+    {
+      "task": "R001",
+      "version": 1,
+      "terminal": "DONE",
+      "source": "3319874c74eba84ddba4c116c217427b5cc311a85ae66a42ea1dde9c48058601",
+      "manifest": "d497a6aa9af4cd0e38ffec17af65975dd23e75bb06bd1e9a2d3bf617bab341ae",
+      "actual": "复现 ZeroDivisionError，仅文档变化",
+      "decision": "REPAIR"
+    },
+    {
+      "task": "R001",
+      "version": 2,
+      "terminal": "DONE",
+      "source": "e0dfc49ef25bef6febfb23ab65a07d2e7469835966b5d2222db043c18c59626d",
+      "manifest": "c9ddd408e05e3f7a808b407cc7bacba79f9d2a1155431bf826ec7809658d26b1",
+      "actual": "空、单元素、负数、正常、不修改输入 5/5",
+      "decision": "FINISH"
+    }
+  ],
+  "units": [
+    [
+      "docs"
+    ],
+    [
+      "mean"
+    ]
+  ],
+  "gate": "STOPPED",
+  "phase": "REVIEWED",
+  "budget": {
+    "max_gpu": 0,
+    "max_workers": 1,
+    "wall_seconds": 900
+  }
+}

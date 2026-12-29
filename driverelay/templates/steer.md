@@ -1,0 +1,1 @@
+暂停或停止优先。即使前版未确认，也保留其摘要、未归档变更和任务正文并用 supersedes 记录被取消的待发布 decision_id。纠偏将理由追加到 steering 并递增 steering_revision，预算只能收紧。先 PAUSE，核对 INDEX 暂停和实际检查点。仅在用户明确恢复后将 INDEX.resume_token 写入下一版 RESUME，不能解本地紧急锁。改变数据、目标或预算的旧工作必须封存再按新约束升版。

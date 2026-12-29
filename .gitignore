@@ -1,0 +1,12 @@
+.venv/
+.cli/
+*.egg-info/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+*.sqlite3*
+*.log
+token*.json
+credentials*.json

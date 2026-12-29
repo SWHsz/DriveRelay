@@ -1,0 +1,16 @@
+[Unit]
+Description=DriveRelay receiver for %i
+After=network-online.target
+
+[Service]
+Type=simple
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/share/driverelay/venv/bin/driverelay worker serve --project %i
+UMask=0077
+KillMode=control-group
+TimeoutStopSec=30
+Restart=on-failure
+RestartSec=60
+
+[Install]
+WantedBy=default.target

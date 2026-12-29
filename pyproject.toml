@@ -1,0 +1,23 @@
+[build-system]
+requires=["setuptools>=77.0.3"]
+build-backend="setuptools.build_meta"
+
+[project]
+name="driverelay"
+version="1.0.0"
+license="LicenseRef-MITNC-1.0"
+license-files=["LICENSE"]
+description="Private Drive handoff and supervised Codex receiver"
+requires-python=">=3.11"
+dependencies=["jsonschema>=4.22,<5"]
+
+[project.optional-dependencies]
+drive=["google-api-python-client>=2.140,<3","google-auth-oauthlib>=1.2,<2"]
+[project.scripts]
+driverelay="driverelay.cli:main"
+[tool.setuptools]
+packages=["driverelay","driverelay.schemas","driverelay.templates"]
+[tool.setuptools.package-data]
+driverelay=["templates/*","schemas/*.json"]
+[tool.pytest.ini_options]
+testpaths=["tests"]

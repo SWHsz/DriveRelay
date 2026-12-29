@@ -1,0 +1,208 @@
+{
+  "type": "object",
+  "properties": {
+    "project_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$"
+    },
+    "epoch": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "task_id": {
+      "type": "string",
+      "pattern": "^R[0-9]{3,8}$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "batch_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,200}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "host": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,200}$"
+    },
+    "utc": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "state": {
+      "enum": [
+        "ACKED",
+        "RUNNING",
+        "VERIFYING",
+        "DONE",
+        "PARTIAL",
+        "BLOCKED",
+        "SUSPENDED"
+      ]
+    },
+    "process": {
+      "enum": [
+        "observed",
+        "inactive"
+      ]
+    },
+    "stage": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "checkpoint": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "spent": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "used": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "last_read": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "last_progress": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "next_check": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "heartbeat": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "last_sync": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "total": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        {
+          "const": "unknown"
+        }
+      ]
+    },
+    "success": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        {
+          "const": "unknown"
+        }
+      ]
+    },
+    "failed": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        {
+          "const": "unknown"
+        }
+      ]
+    },
+    "missing": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        {
+          "const": "unknown"
+        }
+      ]
+    }
+  },
+  "required": [
+    "project_id",
+    "epoch",
+    "sequence",
+    "task_id",
+    "version",
+    "batch_id",
+    "sha256",
+    "host",
+    "utc",
+    "reason",
+    "state",
+    "process",
+    "stage",
+    "checkpoint",
+    "spent",
+    "used",
+    "last_read",
+    "last_progress",
+    "next_check",
+    "heartbeat",
+    "last_sync",
+    "total",
+    "success",
+    "failed",
+    "missing"
+  ],
+  "additionalProperties": false
+}

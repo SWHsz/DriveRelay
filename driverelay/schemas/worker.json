@@ -1,0 +1,43 @@
+{
+  "type": "object",
+  "properties": {
+    "state": {
+      "enum": [
+        "DONE",
+        "PARTIAL",
+        "BLOCKED"
+      ]
+    },
+    "reason": {
+      "type": "string"
+    },
+    "total": {
+      "type": "integer"
+    },
+    "success": {
+      "type": "integer"
+    },
+    "failed": {
+      "type": "integer"
+    },
+    "missing": {
+      "type": "integer"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "state",
+    "reason",
+    "total",
+    "success",
+    "failed",
+    "missing",
+    "files"
+  ],
+  "additionalProperties": false
+}

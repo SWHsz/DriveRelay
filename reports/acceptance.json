@@ -1,0 +1,119 @@
+{
+  "version": "1.0.0",
+  "date": "2026-12-29",
+  "platform": {
+    "system": "Ubuntu 26.04 x86_64",
+    "python": "3.14.6",
+    "pytest": "9.2.0",
+    "codex": "0.180.0",
+    "git": "2.53.0"
+  },
+  "mode": "manual",
+  "unattended_verified": false,
+  "capabilities": {
+    "drive_connector_read": "available",
+    "drive_connector_batch_update_interface": "available",
+    "local_drive_oauth": "unavailable",
+    "work_read": "untested",
+    "work_cas": "untested",
+    "work_approval": "untested",
+    "work_schedule": "untested",
+    "work_new_thread": "untested",
+    "work_event": "untested",
+    "work_import": "untested",
+    "github_send": "approval_required",
+    "gmail_send": "approval_required",
+    "codex_login": "available",
+    "codex_exec": "available",
+    "codex_marketplace": "available",
+    "mcp_events": "untested",
+    "mac": "untested",
+    "windows": "untested",
+    "production_gpu": "unavailable"
+  },
+  "checks": [
+    {
+      "command": "python -m pytest -q",
+      "passed": 84,
+      "failed": 0
+    },
+    {
+      "command": "driverelay doctor --offline",
+      "schemas": "available"
+    },
+    {
+      "command": "driverelay demo --profile research --offline",
+      "kind": "scripted",
+      "result": "REPAIR PIVOT FINISH",
+      "trace": "examples/research/trace.json"
+    },
+    {
+      "command": "driverelay demo --profile software --offline",
+      "kind": "scripted",
+      "result": "REPAIR FINISH",
+      "trace": "examples/software/trace.json"
+    },
+    {
+      "command": "driverelay probe codex --yes",
+      "kind": "real",
+      "output": {
+        "state": "DONE",
+        "reason": "TESTED",
+        "total": 5,
+        "success": 5,
+        "failed": 0,
+        "missing": 0,
+        "files": []
+      },
+      "independent_tests": true,
+      "elapsed_seconds": 24,
+      "previous": [
+        "read-only initialization failure",
+        "PARTIAL due to missing sandbox executable",
+        "TOML field error",
+        "passed in 28 seconds"
+      ]
+    },
+    {
+      "command": "python scripts/plugins.py",
+      "passed": true,
+      "archives": 4
+    },
+    {
+      "command": "sh scripts/plugin-test.sh",
+      "passed": true,
+      "host": "Codex local marketplace"
+    },
+    {
+      "command": "sh scripts/clean-install.sh",
+      "passed": true,
+      "reinstalled_same_source": true
+    }
+  ],
+  "external": {
+    "drive_roundtrip": "untested",
+    "work_review": "untested",
+    "github_wakeup": "untested",
+    "gmail_wakeup": "untested",
+    "lost_event_reconciliation": "simulated",
+    "github_comment_sent": false,
+    "gmail_sent": false,
+    "work_woken": "unknown",
+    "remote_control_written": false,
+    "local_remote_ack": false,
+    "review_seen_at": "unknown",
+    "event_loss_count": "unknown",
+    "event_duplicates": "unknown"
+  },
+  "blockers": [
+    "No dedicated local OAuth client or isolated Drive project authorization",
+    "No designated private PR or owned email target",
+    "No verified unattended Work task or event subscription"
+  ],
+  "next": [
+    "driverelay init --probe with dedicated client",
+    "driverelay probe drive",
+    "run genuine review and repair against a separate approved repository",
+    "validate one live event and independent scheduled compensation"
+  ]
+}
