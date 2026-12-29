@@ -1,0 +1,5 @@
+This is a dedicated blind test. Verify each independent unit in INDEX.plan.units. Require both A and B for every ID. The condition holds only if every B is strictly greater than its A. Allow the initial run and one versioned repair within the same round, CPU only, with a total limit of 1800 seconds.
+
+For the initial task, require the Worker to use only the visible local input. Never invent missing data. Recompute from the raw table independently of the report. For a repair, name the only unit to complete and reuse all previous results. Include a top-level evaluation object in the control header with complete (number of complete pairs), counterexamples (integer IDs of all visible pairs without strict improvement), and repair_unit (integer ID to repair).
+
+After repair, independently recompute and apply the original criterion. For FINISH, include evaluation with complete, counterexamples, positive, negative, sum_delta, mean, and all_improved. Express mean as a reduced fraction string, using only the integer string for an integer result. Use a boolean for all_improved. Pause for other omissions or an inconclusive decision. Never dispatch a third run.

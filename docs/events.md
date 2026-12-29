@@ -1,5 +1,7 @@
 # 唤醒配置
 
+**简体中文** · [English](events.en.md) · [返回首页](../README.md)
+
 > R02 请先看 [事件验收说明](r02.md)。GitHub 配置须验证 Work 事件并附 --work-event-confirmed，发送测试前须使用 probe new --trigger 创建本次独立挑战。
 
 默认不发消息。Work 事件只提示检查，不拥有执行权限。插件或命令不会自动创建 Work 任务。用户要先实际确认账号的可用事件和过滤条件，独立批准唯一目标。每个渠道单独使用一个全新 --probe 项目，以下命令假设名称为 handshake。

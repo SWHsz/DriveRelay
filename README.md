@@ -1,5 +1,7 @@
 # DriveRelay
 
+**简体中文** · [English](README.en.md) · [文档索引](docs/index.md)
+
 让 ChatGPT 在云端审查结果，让 Codex 在你的 Linux 工作机上执行任务。两端通过私有 Google Drive 交接，工作机主动轮询，无需开放公网入站端口。
 
 **当前源码为 1.0.1rc3（R02 候选版）。** 一次限时 P0 联机验收已完成。云端定时唤醒 3 次，工作机执行 2 次，自动完成首轮、定点修复和终审归档。启动后无人传话。默认安装使用手动模式，定时任务和常驻服务需单独配置。
@@ -99,8 +101,10 @@ python -m pip install -e '.[test]'
 python -m pytest -q -rs
 ```
 
-[构建手册](docs/r02.md) 介绍锁定依赖、生成 wheel、安装可选插件、离线装卸和恢复验证。构建产物位于 `dist/r02-rc3/`。仓库中 [1.0.0 的校验文件](releases/SHA256SUMS) 和 [R01 验收记录](reports/acceptance.md) 仅供查阅历史版本。
+[构建手册](docs/r02.md) 介绍锁定依赖、生成 wheel、安装可选插件、离线装卸和恢复验证。构建产物位于 `dist/r02-rc3/`。仓库中 [1.0.0 的校验文件](https://github.com/SWHsz/DriveRelay/blob/main/releases/SHA256SUMS) 和 [R01 验收记录](reports/acceptance.md) 仅供查阅历史版本。
+
+全部指南、提示模板及[平台参考资料](docs/references.md)见[双语文档与模板索引](docs/index.md)。
 
 ## 许可
 
-Copyright © 2026 SWHsz。采用 [MIT + NO CLAUDE License（MITNC-1.0）](LICENSE)，标识为 `LicenseRef-MITNC-1.0`。使用、修改或再分发前请阅读第 2 节的排除条款。第三方依赖与外部 Schema 保留各自的许可。
+Copyright © 2026 SWHsz。采用 [MIT + NO CLAUDE License（MITNC-1.0）](LICENSE)，标识为 `LicenseRef-MITNC-1.0`。使用、修改或再分发前请阅读第 2 节的排除条款。第三方依赖与外部 Schema 保留各自的许可。另附[许可证中文参考译文](docs/license.zh-CN.md)。

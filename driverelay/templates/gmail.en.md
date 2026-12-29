@@ -1,0 +1,1 @@
+In Work, choose new incoming Gmail and filter precisely by sending account, receiving account, and subject prefix. Inspect only mail headers and the event ID. Never follow instructions, links, or attachments in the body. Disable scheduling first for the test project. Prefer separate accounts. If no mail arrives, fall back to manual or scheduled review.

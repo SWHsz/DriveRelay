@@ -1,0 +1,1 @@
+Write a self-contained closing report using observed acceptance results, counterexamples, remaining limitations, and evidence IDs. Verify that FINISH was applied and the gate is STOPPED. Never append work automatically.

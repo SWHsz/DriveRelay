@@ -1,0 +1,1 @@
+Use the bindings below to check the pairing code. The short code is for comparison only. Verify the account, directory, permissions, and two-way handshake before enabling the project. Each side requires separate authorization.

@@ -1,5 +1,7 @@
 # 我已安装，第一次跟 ChatGPT 说什么
 
+**简体中文** · [English](first-chat.en.md) · [返回首页](../README.md)
+
 > R02 请优先使用 [新的独立握手说明](r02.md)。必须按 INDEX.attempt 提交 attempt_id，事件或漏发测试还要提交 event_id；不要代写 PROBE_ACK。
 
 先用 driverelay render setup --project handshake。将整段输出粘到准备长期使用的私有对话，核对短码和 Drive 所有者。附上这句话。

@@ -1,0 +1,1 @@
+In Work, schedule independent reconciliation at a low frequency supported by the host, preferably hourly. Do not create staggered tasks. Until actual wake-ups and approval-free writes are verified, report the workflow as manual or semi-automatic.

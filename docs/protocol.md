@@ -1,10 +1,12 @@
 # 线协议与审查
 
+**简体中文** · [English](protocol.en.md) · [返回首页](../README.md)
+
 本协议只让 CONTROL 表达意图，INDEX 记录实测事实。首次绑定由本机创建私有目录、原生 CONTROL 和固定 INDEX.md、commands/CURRENT.md，SQLite 保存真实 ID。原始 Markdown 的 JSON 使用唯一的 fenced json 块。各级对象按固定 ID 读回，名称和目录用于交叉核验。每次创建先写本地操作键，Drive appProperties.op 用于找回丢失应答的对象。多个候选或无法确认创建结果会冻结。跨 Drive、Docs 和 SQLite 无分布式事务。
 
 ## 信封
 
-单标签，纯文本，第一行 DRIVERELAY/1，第二行单行 JSON，第三行 ---BODY---，余下全部是正文。只切第一次边界。Docs 接口提取 textRun 并去除结构性末尾一个 LF。拒绝多标签、嵌套标签、表格和非文本元素。CRLF 转 LF，正文尾部收敛为一个 LF，保留其他空格及正文内的分隔行。上限 262144 字节。控制头无重复键、换行、浮点值或未定义扩展。Docs 区间按 UTF-16 单元计数。写入只接受读时 revisionId 对应的 requiredRevisionId。冲突必须重读重判。测试向量见 examples/valid.txt、invalid.txt 和 tests/test_flow.py 的 Unicode、重复键测试。
+单标签，纯文本，第一行 DRIVERELAY/1，第二行单行 JSON，第三行 ---BODY---，余下全部是正文。只切第一次边界。Docs 接口提取 textRun 并去除结构性末尾一个 LF。拒绝多标签、嵌套标签、表格和非文本元素。CRLF 转 LF，正文尾部收敛为一个 LF，保留其他空格及正文内的分隔行。上限 262144 字节。控制头无重复键、换行、浮点值或未定义扩展。Docs 区间按 UTF-16 单元计数。写入只接受读时 revisionId 对应的 requiredRevisionId。冲突必须重读重判。测试向量见 [valid.txt](../examples/valid.txt)、[invalid.txt](../examples/invalid.txt) 和 [test_flow.py](../tests/test_flow.py) 的 Unicode、重复键测试。
 
 |对象|规则|
 |---|---|
@@ -19,7 +21,7 @@ WAIT 不写入。INITIALIZE 为 R001 v001。REPAIR 在同轮升版，PIVOT 与 C
 
 ## 证据追踪
 
-examples/research/results/R001/v001 下首批 summary.csv 的第 3 个 B 为 NA。REPORT 错称全面改善。按清单、PARTIAL、history/1/source.json 核对，再看 history/2/decision.json 引用的同一来源，commands/R001__v002.md 只要求补 B3。正常审查还要核对清单中每项原件。最后 history 内保留用户纠偏、恢复、验证和终局。两个样例均为脚本回放，数据完全合成。对照 examples/software/trace.json 可看见独立断言对错误报告的纠正。
+[研究样例](../examples/research/results/R001/v001)下首批 summary.csv 的第 3 个 B 为 NA。REPORT 错称全面改善。按清单、PARTIAL、history/1/source.json 核对，再看 history/2/decision.json 引用的同一来源，commands/R001__v002.md 只要求补 B3。正常审查还要核对清单中每项原件。最后 history 内保留用户纠偏、恢复、验证和终局。两个样例均为脚本回放，数据完全合成。对照[软件回放](../examples/software/trace.json) 可看见独立断言对错误报告的纠正。
 
 ## 旧入口
 

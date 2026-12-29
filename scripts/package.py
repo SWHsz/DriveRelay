@@ -42,6 +42,7 @@ sources = [
     for f in (
         "LICENSE",
         "README.md",
+        "README.en.md",
         "pyproject.toml",
         "requirements.lock",
         ".gitignore",

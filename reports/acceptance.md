@@ -1,5 +1,7 @@
 # DriveRelay 1.0.0 验收回执
 
+**简体中文** · [English](acceptance.en.md) · [返回首页](../README.md)
+
 2026-12-29，Linux x86-64，Ubuntu 26.04，Python 3.14.6，pytest 9.2.0，Git 2.53.0，codex-cli 0.180.0。工程独立。发布判断为**本地通过，跨端无人值守待验**。适用实验范围见 [安全边界](../docs/security.md)。
 
 |项目与命令|结果|可复核观察|
